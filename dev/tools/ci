@@ -49,6 +49,7 @@ STEPS=(
   "mod-tidy        dev/tools/verify-mod-tidy"
   "apidiff         dev/tools/verify-apidiff"
   "test            dev/tools/test-unit"
+  "licenses        dev/tools/verify-licenses"
   "vuln            dev/tools/verify-vuln"
 )
 

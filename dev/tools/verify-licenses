@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Verify that all compiled dependencies use permissive OSS licenses only.
+#
+# github.com/cyphar/filepath-securejoin v0.6.1 carries a dual-component
+# COPYING.md (BSD-3-Clause for root join*/vfs/internal/consts; MPL-2.0 for
+# pathrs-lite). We ignore the module in go-licenses and enforce with an
+# explicit `go list` guard that no pathrs-lite package ever enters our
+# compiled dependency graph.
+set -euo pipefail
+. "$(dirname "$0")/common.sh"
+cd "$(repo_root)"
+
+# Guard: fail if any MPL-2.0 pathrs-lite package is pulled into compiled
+# dependencies (including test builds).
+deps="$(go list -deps ./...)"
+test_deps="$(go list -test -deps ./...)"
+forbidden="$(
+  printf '%s\n%s\n' "$deps" "$test_deps" \
+    | grep -E '^github\.com/cyphar/filepath-securejoin/pathrs-lite(/|$)' \
+    | sort -u || true
+)"
+if [[ -n "$forbidden" ]]; then
+  echo "verify-licenses: forbidden MPL-2.0 package(s) in compiled dependencies:" >&2
+  printf '%s\n' "$forbidden" | sed 's/^/  /' >&2
+  exit 1
+fi
+
+exec go run github.com/google/go-licenses/v2@v2.0.1 check ./... \
+  --allowed_licenses=Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC \
+  --ignore github.com/cyphar/filepath-securejoin
