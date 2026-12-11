@@ -126,3 +126,16 @@ jobs:
           check-latest: true
       - name: Vuln scan
         run: dev/ci/presubmits/verify-vuln
+
+  licenses:
+    name: go-licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache-dependency-path: '**/go.sum'
+      - name: License check
+        run: dev/ci/presubmits/verify-licenses
